@@ -150,6 +150,18 @@ export function captureTimeMs(local: string, offsetHint?: string | null): number
   return utcLike - sign * mins * 60_000;
 }
 
+/**
+ * The calendar day of a photo, as the person experienced it. A time with the camera's own offset gives the
+ * date on its clock (an evening fill-up stays on its day instead of becoming "tomorrow" in UTC). A time
+ * stamped in UTC (a Pixel file name) is shown as the day where the browser is.
+ */
+export function localDateOf(ms: number, capturedAt?: string | null): string {
+  const m = capturedAt ? /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})?$/.exec(capturedAt) : null;
+  if (m && m[2] !== 'Z') return m[1];
+  const d = new Date(ms), p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 const usableStatus = (r: FuelRecord) => r.status === 'confirmed' || r.status === 'detected';
 
 function timeOf(r: FuelRecord): number | null {
@@ -189,7 +201,7 @@ export function computeTrips(records: FuelRecord[], cfg: TripConfig = TRIP_CONFI
     const p = pumps[c.p], o = odos[c.o];
     fillUps.push({
       recordId: p.r.id, fileName: p.r.fileName, odometerRecordId: o.r.id, odometerFileName: o.r.fileName,
-      time: p.t!, date: new Date(p.t!).toISOString().slice(0, 10),
+      time: p.t!, date: localDateOf(p.t!, p.r.capturedAt),
       volume: p.volume, amount: p.amount, odometer: o.value, unit: o.r.odometerUnit,
       pairGapMinutes: Math.round(c.gap / 60_000),
       fullTank: p.r.fullTank, tag: p.r.tag, grade: p.r.grade, userNote: p.r.userNote,
@@ -273,7 +285,7 @@ export function computeTrips(records: FuelRecord[], cfg: TripConfig = TRIP_CONFI
     const up = effectiveValue(p.r.unitPrice);
     rows.push({
       kind: 'pump_only', recordId: p.r.id, odometerRecordId: null, fileName: p.r.fileName,
-      date: p.t === null ? null : new Date(p.t).toISOString().slice(0, 10), time: p.t, odometer: null,
+      date: p.t === null ? null : localDateOf(p.t, p.r.capturedAt), time: p.t, odometer: null,
       volume: p.volume, amount: p.amount, unitPrice: up ?? p.amount / p.volume, fullTank: p.r.fullTank, tag: p.r.tag, grade: p.r.grade, userNote: p.r.userNote,
       fillUp: null, trip: null, role: null, problem: p.t === null ? 'no_capture_time' : 'no_odometer_nearby',
     });
@@ -282,7 +294,7 @@ export function computeTrips(records: FuelRecord[], cfg: TripConfig = TRIP_CONFI
     if (odoIds.has(o.r.id)) continue;
     rows.push({
       kind: 'odometer_only', recordId: o.r.id, odometerRecordId: o.r.id, fileName: o.r.fileName,
-      date: o.t === null ? null : new Date(o.t).toISOString().slice(0, 10), time: o.t, odometer: o.value,
+      date: o.t === null ? null : localDateOf(o.t, o.r.capturedAt), time: o.t, odometer: o.value,
       volume: null, amount: null, unitPrice: null, fullTank: null, tag: '', grade: '', userNote: '', fillUp: null, trip: null, role: null,
       problem: o.t === null ? 'no_capture_time' : 'no_pump_nearby',
     });

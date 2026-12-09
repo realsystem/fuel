@@ -4,7 +4,7 @@ import { validateImageFile } from '../src/utils/imageValidation.ts';
 import { decimalPlaces, formatFixed, parseNumber } from '../src/utils/numberFormatting.ts';
 import { applyResult, canConfirm, confirmRecord, correctField, newRecord } from '../src/services/RecordService.ts';
 import { computeStatistics } from '../src/services/StatisticsService.ts';
-import { CSV_COLUMNS, csvCell, recordsToCsv } from '../src/services/ExportService.ts';
+import { CSV_COLUMNS, csvCell, csvFileName, recordsToCsv } from '../src/services/ExportService.ts';
 import { effectiveValue, type FuelRecord } from '../src/models/FuelRecord.ts';
 import type { ProcessingResult } from '../src/models/ProcessingResult.ts';
 
@@ -199,4 +199,9 @@ test('trip meter readings are kept in their own field and never count as mileage
   assert.equal(effectiveValue(r.odometer), null); // a trip meter is never used as mileage
   const csv = recordsToCsv([r]).split('\r\n');
   assert.match(csv[1], /^t\.jpg,odometer,,,,,,missing,,mi,123\.4,/);
+});
+
+test('the export file name uses the local date, not the UTC date', () => {
+  const evening = new Date(2026, 10, 30, 23, 30, 0); // 11:30 pm local on 30 Nov
+  assert.equal(csvFileName(evening), 'fuel-records-2026-11-30.csv');
 });
