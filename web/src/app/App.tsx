@@ -54,6 +54,9 @@ export function App() {
   urlsRef.current = urls;
   useEffect(() => () => urlsRef.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
+  const recordsRef = useRef(records);
+  recordsRef.current = records;
+
   const update = useCallback((id: string, fn: (r: FuelRecord) => FuelRecord) => {
     setRecords((rs) => rs.map((r) => (r.id === id ? fn(r) : r)));
   }, []);
@@ -84,7 +87,6 @@ export function App() {
     }
   };
 
-  /** Import a CSV exported earlier. Nothing is saved by this tool: the file is the history. */
   const toggleFull = (id: string) =>
     setRecords((rs) => rs.map((r) => (r.id === id ? { ...r, fullTank: !r.fullTank } : r)));
 
@@ -99,13 +101,15 @@ export function App() {
     return null;
   };
 
+  /** Import a CSV exported earlier. Nothing is saved by this tool: the file is the history. */
   const importFile = async (file: File) => {
     setImportNote(null);
     if (file.size > IMPORT_LIMITS.maxBytes) { setImportNote({ ok: false, text: 'That file is too large to be one of this tool\u2019s exports.' }); return; }
     const text = await file.text();
     const res = importCsv(text, newId);
     if (res.error) { setImportNote({ ok: false, text: res.error }); return; }
-    const have = new Set(dedupeRecords(records).map((r) => recordKeyOf(r)));
+    // Read the rows as they are after the file was read, not when the button was clicked.
+    const have = new Set(dedupeRecords(recordsRef.current).map((r) => recordKeyOf(r)));
     const fresh = res.records.filter((r) => { const k = recordKeyOf(r); if (have.has(k)) return false; have.add(k); return true; });
     const dup = res.records.length - fresh.length;
     setRecords((rs) => [...rs, ...fresh]);

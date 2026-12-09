@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { captureTimeMs, computeTrips, tripsToCsv } from '../src/services/TripService.ts';
+import { captureTimeMs, computeTrips, localDateOf, tripsToCsv } from '../src/services/TripService.ts';
 import { newRecord } from '../src/services/RecordService.ts';
 import type { FuelRecord } from '../src/models/FuelRecord.ts';
 
@@ -134,4 +134,23 @@ test('a trip-meter photo near the end of a trip cross-checks the odometer differ
   assert.equal(s.trips[0].tripMeter?.matches, true);
   end.trip = field(180);
   assert.equal(computeTrips([pump(T('10-01'), 12, 40), odo(T('10-01', '10:05:00'), 10000), pump(T('10-15'), 10, 35), end]).trips[0].tripMeter?.matches, false);
+});
+
+test('an evening fill-up keeps its own calendar day and month (not the UTC one)', () => {
+  // 5 pm on 30 Nov in Pacific time is already 1 Dec in UTC.
+  const s = computeTrips([
+    pump(T('10-15'), 10, 30), odo(T('10-15', '10:03:00'), 10000),
+    pump(T('11-30', '17:00:00'), 10, 33), odo(T('11-30', '17:03:00'), 10300),
+  ]);
+  assert.equal(s.fillUps[1].date, '2026-11-30');
+  assert.equal(s.trips[0].to.date, '2026-11-30');
+  assert.equal(s.rows[1].date, '2026-11-30');
+});
+
+test('localDateOf: camera offset wins, UTC-stamped times use the browser day', () => {
+  assert.equal(localDateOf(Date.UTC(2026, 10, 30, 1, 0, 0), '2026-11-29T17:00:00-08:00'), '2026-11-29');
+  assert.equal(localDateOf(Date.UTC(2026, 10, 30, 1, 0, 0), '2026-11-30T01:00:00'), '2026-11-30');
+  const ms = Date.UTC(2026, 10, 30, 1, 0, 0), d = new Date(ms);
+  const want = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  assert.equal(localDateOf(ms, '2026-11-30T01:00:00Z'), want);
 });

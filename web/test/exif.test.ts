@@ -62,7 +62,7 @@ test('photos without EXIF fall back to the file date, labelled as such', async (
   const blob = Object.assign(new Blob([noExif]), { lastModified: Date.UTC(2026, 0, 2, 12) });
   const c = await captureTimeOf(blob);
   assert.equal(c?.source, 'file');
-  assert.match(c!.at, /^2026-01-0[12]T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+  assert.match(c!.at, /^2026-01-0[123]T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
   assert.equal(await captureTimeOf(Object.assign(new Blob([noExif]), { lastModified: 0 })), null);
 });
 

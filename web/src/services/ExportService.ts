@@ -66,6 +66,7 @@ export function recordsToCsv(records: FuelRecord[]): string {
 }
 
 export function csvFileName(now = new Date()): string {
-  const d = now.toISOString().slice(0, 10);
+  const p = (n: number) => String(n).padStart(2, '0');
+  const d = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`; // the local day, not UTC's
   return `fuel-records-${d}.csv`;
 }

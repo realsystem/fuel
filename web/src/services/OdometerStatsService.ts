@@ -7,7 +7,7 @@
  * backwards), so it is flagged and left out instead of corrupting the distance.
  */
 import { effectiveValue, isTrustedCaptureSource, type FuelRecord } from '../models/FuelRecord.ts';
-import { captureTimeMs } from './TripService.ts';
+import { captureTimeMs, localDateOf } from './TripService.ts';
 
 export interface OdometerPoint {
   recordId: string;
@@ -53,7 +53,7 @@ export function computeOdometerStats(records: FuelRecord[]): OdometerStats {
   const all = used.map((r) => ({ r, v: effectiveValue(r.odometer), t: timeOf(r) })).filter((x): x is { r: FuelRecord; v: number; t: number | null } => x.v !== null && x.v > 0);
 
   const timed = all.filter((x): x is { r: FuelRecord; v: number; t: number } => x.t !== null).sort((a, b) => a.t - b.t || a.v - b.v);
-  const point = (x: { r: FuelRecord; v: number; t: number }): OdometerPoint => ({ recordId: x.r.id, fileName: x.r.fileName, value: x.v, date: new Date(x.t).toISOString().slice(0, 10), time: x.t });
+  const point = (x: { r: FuelRecord; v: number; t: number }): OdometerPoint => ({ recordId: x.r.id, fileName: x.r.fileName, value: x.v, date: localDateOf(x.t, x.r.capturedAt), time: x.t });
 
   // Keep the longest run of readings that never goes down (longest non-decreasing subsequence in
   // time order). Anything outside it contradicts the rest: a misread digit, whichever end it is on.
